@@ -1,7 +1,7 @@
 {
     "id": "dpuse-tool-supacsv-parser",
     "label": {
-        "en": "Supacsv Parser"
+        "en": "Supacsv CSV Parser"
     },
     "description": {
         "en": "..."
@@ -19,5 +19,5 @@
     },
     "statusId": "alpha",
     "typeId": "tool",
-    "version": "1.0.103"
+    "version": "1.0.104"
 }
