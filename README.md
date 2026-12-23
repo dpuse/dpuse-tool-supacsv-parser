@@ -56,10 +56,10 @@ Every release is listed on the [Releases](https://github.com/dpuse/dpuse-tool-su
 
 License data is updated each time `npm run document` is run, using [CycloneDX](https://github.com/CycloneDX/cyclonedx-node-npm). The following table lists every package whose code, styles or assets are included in this project's build, as recorded by the build itself. Modules loaded at run time are not included; each documents its own. These dependencies have been checked and confirmed to use MIT, all of which allow commercial use. All are used as published. Where the build has to adjust a dependency so it can be bundled, the adjustment only affects how its files are located and loaded, never what the code does. Developers cloning this repository should independently verify development dependencies.
 
-| Dependency                                                   | Version | License(s) | Document                                                                                                                                 |
-| :----------------------------------------------------------- | :-----: | :--------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency                                                   | Version | License(s) | Document                                                                                                                           |
+| :----------------------------------------------------------- | :-----: | :--------- | :--------------------------------------------------------------------------------------------------------------------------------- |
 | [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared) | 1.0.288 | MIT        | [LICENSE](https://github.com/dpuse/dpuse-tool-supacsv-parser/blob/main/licenses/downloads/@dpuse/dpuse-shared@1.0.288-LICENSE.txt) |
-| [papaparse](https://github.com/mholt/PapaParse)              |  5.7.2  | MIT        | [LICENSE](https://github.com/dpuse/dpuse-tool-supacsv-parser/blob/main/licenses/downloads/papaparse@5.7.2-LICENSE.txt)             |
+| [supacsv](https://github.com/CyrusNuevoDia/supacsv)          |  0.1.3  | MIT        | [LICENSE](https://github.com/dpuse/dpuse-tool-supacsv-parser/blob/main/licenses/downloads/supacsv@0.1.3-LICENSE.txt)               |
 | [valibot](https://github.com/open-circle/valibot)            |  1.6.0  | MIT        | [LICENSE](https://github.com/dpuse/dpuse-tool-supacsv-parser/blob/main/licenses/downloads/valibot@1.6.0-LICENSE.txt)               |
 
 ### Dependency Tree
@@ -68,7 +68,7 @@ The dependency tree below shows how each package in the table above is reached �
 
 - **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.288 — this month: 2026-12-23
     - **[valibot](https://github.com/open-circle/valibot)** 1.6.0 — this month: 2026-12-04
-- **[papaparse](https://github.com/mholt/PapaParse)** 5.7.2 — this month: 2026-12-14
+- **[supacsv](https://github.com/CyrusNuevoDia/supacsv)** 0.1.3 — this month: 2026-12-19
 
 <!-- DEPENDENCY_LICENSES_END -->
 
@@ -80,15 +80,17 @@ This report is updated with each release, from the bundle the release builds, us
 
 _Note: Sonda's Vite reports currently exclude CSS files, since Vite does not generate source maps for CSS._
 
-| Chunk/Module/File                                                     | Composition                                                                                    |
-| :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| **dist/dpuse-tool-supacsv-parser.es.js**                        | 56.5&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;14.8&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
-| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js | `█████████░░░░░░░░░░░`&nbsp;45.2%&nbsp;·&nbsp;25.5&nbsp;kB                                     |
-| &nbsp;&nbsp;&nbsp;&nbsp;papaparse → papaparse.min.js                  | `████████░░░░░░░░░░░░`&nbsp;38.5%&nbsp;·&nbsp;21.7&nbsp;kB                                     |
-| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts                                | `█░░░░░░░░░░░░░░░░░░░`&nbsp;6.1%&nbsp;·&nbsp;3.4&nbsp;kB                                       |
-| &nbsp;&nbsp;&nbsp;&nbsp;(bundler output, whitespace & JSON)           | `██░░░░░░░░░░░░░░░░░░`&nbsp;10.3%&nbsp;·&nbsp;5.8&nbsp;kB                                      |
+| Chunk/Module/File                                                     | Composition                                                                                     |
+| :-------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| **dist/dpuse-tool-supacsv-parser.es.js**                              | 171.4&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;42.4&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
+| &nbsp;&nbsp;&nbsp;&nbsp;supacsv → dist/detect-BF4I4-n1.mjs + 2 more   | `██████████████░░░░░░`&nbsp;72.1%&nbsp;·&nbsp;123.5&nbsp;kB                                     |
+| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js | `███░░░░░░░░░░░░░░░░░`&nbsp;15.0%&nbsp;·&nbsp;25.7&nbsp;kB                                      |
+| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts                                | `░░░░░░░░░░░░░░░░░░░░`&nbsp;2.3%&nbsp;·&nbsp;4.0&nbsp;kB                                        |
+| &nbsp;&nbsp;&nbsp;&nbsp;(bundler output, whitespace & JSON)           | `██░░░░░░░░░░░░░░░░░░`&nbsp;10.6%&nbsp;·&nbsp;18.2&nbsp;kB                                      |
 
 Bars show each row's share of its output file.
+
+- n more = the row also holds n more files from the same package or folder, each no larger than the one named. A package can appear under several output files, each holding different files, never the same file twice.
 
 (bundler output, whitespace & JSON) = bytes Sonda can't trace to a source file: whitespace (indentation and line breaks), code the bundler generates (region comments, the combined import/export lines, its small runtime helper and wrappers), and imported JSON such as `config.json`, which the bundler doesn't map. The JSON and the generated code are real bytes that ship; the whitespace mostly disappears once compressed.
 
@@ -102,18 +104,18 @@ This section is updated each time `npm run document` is run. Settings come from 
 
 ### Testing
 
-| Check                | Status | What it does                                                                                                                                                                                             |
-| :------------------- | :----- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check                | Status | What it does                                                                                                                                                                                       |
+| :------------------- | :----- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Unit tests           | ✅ On  | [Vitest](https://vitest.dev) runs the unit tests. Part of the [CI workflow](https://github.com/dpuse/dpuse-tool-supacsv-parser/actions/workflows/ci.yml) on every push and pull request to `main`. |
-| Property-based tests | ❌ Off | [fast-check](https://fast-check.dev) runs many random inputs per test to find edge cases, alongside the unit tests.                                                                                      |
-| Test coverage        | ✅ On  | [Vitest's V8 coverage](https://vitest.dev/guide/coverage) measures the share of source lines the unit tests run.                                                                                         |
+| Property-based tests | ❌ Off | [fast-check](https://fast-check.dev) runs many random inputs per test to find edge cases, alongside the unit tests.                                                                                |
+| Test coverage        | ✅ On  | [Vitest's V8 coverage](https://vitest.dev/guide/coverage) measures the share of source lines the unit tests run.                                                                                   |
 
 ### Code Quality
 
-| Check         | Status | What it does                                                                                                                                                                                                                                                                                                                     |
-| :------------ | :----- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check         | Status | What it does                                                                                                                                                                                                                                                                                                               |
+| :------------ | :----- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Linting       | ✅ On  | [ESLint](https://eslint.org) checks the code for errors and style problems, and the [TypeScript](https://www.typescriptlang.org/) compiler type-checks the whole project. Part of the [CI workflow](https://github.com/dpuse/dpuse-tool-supacsv-parser/actions/workflows/ci.yml) on every push and pull request to `main`. |
-| Code analysis | ✅ On  | [SonarCloud](https://sonarcloud.io) checks every push for bugs, code smells and vulnerabilities.                                                                                                                                                                                                                                 |
+| Code analysis | ✅ On  | [SonarCloud](https://sonarcloud.io) checks every push for bugs, code smells and vulnerabilities.                                                                                                                                                                                                                           |
 
 ### Security Analysis
 
@@ -125,12 +127,12 @@ This section is updated each time `npm run document` is run. Settings come from 
 
 ### Dependencies
 
-| Check               | Status | What it does                                                                                                                                                                                                                                                                                                                           |
-| :------------------ | :----- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check               | Status | What it does                                                                                                                                                                                                                                                                                                                     |
+| :------------------ | :----- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Vulnerability audit | ✅ On  | [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) fails when a shipped dependency has any known vulnerability, or a development dependency has a high or critical one. Part of the [CI workflow](https://github.com/dpuse/dpuse-tool-supacsv-parser/actions/workflows/ci.yml) on every push and pull request to `main`. |
-| Supply chain risk   | ✅ On  | [Socket.dev](https://socket.dev) flags malicious packages, typosquatting and suspicious behaviour that may not yet have a CVE.                                                                                                                                                                                                         |
-| Security alerts     | ❌ Off | [GitHub Dependabot](https://docs.github.com/en/code-security/dependabot) alerts when a dependency has a known vulnerability, using the GitHub Advisory Database.                                                                                                                                                                       |
-| Dependency updates  | ❌ Off | [GitHub Dependabot](https://docs.github.com/en/code-security/dependabot) can open pull requests for new and vulnerable dependency versions. Dependencies are updated by hand with `npm run check` instead.                                                                                                                             |
+| Supply chain risk   | ✅ On  | [Socket.dev](https://socket.dev) flags malicious packages, typosquatting and suspicious behaviour that may not yet have a CVE.                                                                                                                                                                                                   |
+| Security alerts     | ❌ Off | [GitHub Dependabot](https://docs.github.com/en/code-security/dependabot) alerts when a dependency has a known vulnerability, using the GitHub Advisory Database.                                                                                                                                                                 |
+| Dependency updates  | ❌ Off | [GitHub Dependabot](https://docs.github.com/en/code-security/dependabot) can open pull requests for new and vulnerable dependency versions. Dependencies are updated by hand with `npm run check` instead.                                                                                                                       |
 
 ### OpenSSF 🚧
 
