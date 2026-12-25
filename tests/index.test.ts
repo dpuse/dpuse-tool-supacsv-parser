@@ -314,6 +314,34 @@ describe('Tool', () => {
             expect(chunks.flatMap((chunk) => chunk.records)).toEqual([[value], [value], [value]]);
         });
 
+        // Line endings are counted four bytes at a time from where the piece starts in its buffer, so every start and
+        // every place a piece can be cut is tried.
+        it('counts every line ending, wherever a piece starts in its buffer and wherever the text is cut', async () => {
+            const text = 'a\tb,é\r\nc,d\n\ne,"f\rg"\r\r\nh,i\n';
+            const bytes = new TextEncoder().encode(text);
+            const lineCount = text.split(/\r\n|\r|\n/u).length;
+            const lineCounts: number[] = [];
+
+            for (let bufferStart = 0; bufferStart < 8; bufferStart++) {
+                for (let cut = 0; cut <= bytes.length; cut++) {
+                    const buffer = new Uint8Array(bufferStart + bytes.length);
+                    buffer.set(bytes, bufferStart);
+                    const pieces = [buffer.subarray(bufferStart, bufferStart + cut), buffer.subarray(bufferStart + cut)];
+                    const stream = new ReadableStream<Uint8Array>({
+                        start(controller): void {
+                            for (const piece of pieces) controller.enqueue(piece);
+                            controller.close();
+                        }
+                    });
+                    const { summary } = await readParse(stream, buildStreamOptions());
+                    lineCounts.push(summary.lineCount);
+                }
+            }
+
+            expect(lineCount).toBe(8);
+            expect(new Set(lineCounts)).toEqual(new Set([lineCount]));
+        });
+
         // Each piece ends part way through a record, so the record held back from one piece must be read with the next.
         it('reads records cut between pieces as it reads them in one piece', async () => {
             const text = 'a,b\r\n1,"multi\r\nline"\r\n22,"x,y"\r\n333,4\r\n';
@@ -420,6 +448,35 @@ describe('Tool', () => {
             const { chunks } = await readParse(streamOf('a\nb\nc\nd\ne\n'), buildStreamOptions({ chunkSize: 1 }));
 
             expect(chunks.map((chunk) => chunk.records)).toEqual([[['a']], [['b']], [['c']], [['d']], [['e']]]);
+        });
+
+        it('rejects with the stream’s failure, and leaves no error unhandled when it then cancels the stream', async () => {
+            const stream = new ReadableStream<Uint8Array>({
+                pull(controller): void {
+                    controller.enqueue(new TextEncoder().encode('a\nb\n'));
+                    controller.error(new Error('The download stopped.'));
+                }
+            });
+
+            await expect(readParse(stream, buildStreamOptions({ chunkSize: 1 }))).rejects.toThrow('The download stopped.');
+        });
+
+        it('leaves no error unhandled when the read is stopped and the stream fails to cancel', async () => {
+            const stream = new ReadableStream<Uint8Array>({
+                start(controller): void {
+                    controller.enqueue(new TextEncoder().encode('a\nb\n')); // Then never ends.
+                },
+                cancel(): void {
+                    throw new Error('Cancel failed.');
+                }
+            });
+            const abortController = new AbortController();
+            const parsing = new Tool(TOOL_CONFIGS).parseStream(stream, buildStreamOptions({ abortSignal: abortController.signal, chunkSize: 1 }));
+
+            await parsing.next();
+            abortController.abort(new Error('Stopped.'));
+
+            await expect(parsing.next()).rejects.toThrow('Stopped.');
         });
 
         it('reads an empty stream as no records', async () => {

@@ -59,7 +59,7 @@ License data is updated each time `npm run document` is run, using [CycloneDX](h
 
 | Dependency                                                   | Version | License(s) | Document                                                                                                                           |
 | :----------------------------------------------------------- | :-----: | :--------- | :--------------------------------------------------------------------------------------------------------------------------------- |
-| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared) | 1.0.288 | MIT        | [LICENSE](https://github.com/dpuse/dpuse-tool-supacsv-parser/blob/main/licenses/downloads/@dpuse/dpuse-shared@1.0.288-LICENSE.txt) |
+| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared) | 1.0.292 | MIT        | [LICENSE](https://github.com/dpuse/dpuse-tool-supacsv-parser/blob/main/licenses/downloads/@dpuse/dpuse-shared@1.0.292-LICENSE.txt) |
 | [supacsv](https://github.com/CyrusNuevoDia/supacsv)          |  0.1.3  | MIT        | [LICENSE](https://github.com/dpuse/dpuse-tool-supacsv-parser/blob/main/licenses/downloads/supacsv@0.1.3-LICENSE.txt)               |
 | [valibot](https://github.com/open-circle/valibot)            |  1.6.0  | MIT        | [LICENSE](https://github.com/dpuse/dpuse-tool-supacsv-parser/blob/main/licenses/downloads/valibot@1.6.0-LICENSE.txt)               |
 
@@ -67,7 +67,7 @@ License data is updated each time `npm run document` is run, using [CycloneDX](h
 
 The dependency tree below shows how each package in the table above is reached — direct and transitive — along with its installed version, release date, and update status. A package that does not ship itself, such as one whose parts are bundled separately, is left out and what ships beneath it is shown in its place. Packages flagged ❗ have a newer version available; ⚠️ indicates a package that hasn't been updated in the last 6 months or longer. Neither flag necessarily indicates a problem: we let new releases stabilise before upgrading, and some packages are mature and stable (have limited or no dependencies), so they require no active development.
 
-- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.288 — this month: 2026-12-23
+- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.292 — this month: 2026-12-25
     - **[valibot](https://github.com/open-circle/valibot)** 1.6.0 — this month: 2026-12-04
 - **[supacsv](https://github.com/CyrusNuevoDia/supacsv)** 0.1.3 — this month: 2026-12-19
 
@@ -83,10 +83,10 @@ _Note: Sonda's Vite reports currently exclude CSS files, since Vite does not gen
 
 | Chunk/Module/File                                                     | Composition                                                                                     |
 | :-------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| **dist/dpuse-tool-supacsv-parser.es.js**                              | 171.4&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;42.4&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
-| &nbsp;&nbsp;&nbsp;&nbsp;supacsv → dist/detect-BF4I4-n1.mjs + 2 more   | `██████████████░░░░░░`&nbsp;72.1%&nbsp;·&nbsp;123.5&nbsp;kB                                     |
-| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js | `███░░░░░░░░░░░░░░░░░`&nbsp;15.0%&nbsp;·&nbsp;25.7&nbsp;kB                                      |
-| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts                                | `░░░░░░░░░░░░░░░░░░░░`&nbsp;2.3%&nbsp;·&nbsp;4.0&nbsp;kB                                        |
+| **dist/dpuse-tool-supacsv-parser.es.js**                              | 172.7&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;42.7&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
+| &nbsp;&nbsp;&nbsp;&nbsp;supacsv → dist/detect-BF4I4-n1.mjs + 2 more   | `██████████████░░░░░░`&nbsp;71.5%&nbsp;·&nbsp;123.5&nbsp;kB                                     |
+| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js | `███░░░░░░░░░░░░░░░░░`&nbsp;15.0%&nbsp;·&nbsp;25.9&nbsp;kB                                      |
+| &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts                                | `█░░░░░░░░░░░░░░░░░░░`&nbsp;2.9%&nbsp;·&nbsp;5.0&nbsp;kB                                        |
 | &nbsp;&nbsp;&nbsp;&nbsp;(bundler output, whitespace & JSON)           | `██░░░░░░░░░░░░░░░░░░`&nbsp;10.6%&nbsp;·&nbsp;18.2&nbsp;kB                                      |
 
 Bars show each row's share of its output file.

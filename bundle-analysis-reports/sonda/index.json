@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "0.14.0",
-    "generatedAt": "2026-12-23T17:02:53.518Z",
+    "generatedAt": "2026-12-25T16:20:11.819Z",
     "integration": "vite",
     "sources": false,
     "gzip": true,
@@ -21,8 +21,8 @@
       "name": "[unassigned]",
       "type": "other",
       "format": "other",
-      "uncompressed": 18589,
-      "gzip": 582,
+      "uncompressed": 18656,
+      "gzip": 434,
       "brotli": 0,
       "parent": "dist/dpuse-tool-supacsv-parser.es.js"
     },
@@ -30,8 +30,8 @@
       "kind": "asset",
       "name": "dist/dpuse-tool-supacsv-parser.es.js",
       "type": "script",
-      "uncompressed": 175486,
-      "gzip": 43408,
+      "uncompressed": 176796,
+      "gzip": 43752,
       "brotli": 0
     },
     {
@@ -39,15 +39,15 @@
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 81062
+      "uncompressed": 82362
     },
     {
       "kind": "chunk",
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 26291,
-      "gzip": 5882,
+      "uncompressed": 26562,
+      "gzip": 5930,
       "brotli": 0,
       "parent": "dist/dpuse-tool-supacsv-parser.es.js"
     },
@@ -70,8 +70,8 @@
       "name": "node_modules/supacsv/dist/detect-BF4I4-n1.mjs",
       "type": "script",
       "format": "esm",
-      "uncompressed": 104543,
-      "gzip": 29255,
+      "uncompressed": 104505,
+      "gzip": 29170,
       "brotli": 0,
       "parent": "dist/dpuse-tool-supacsv-parser.es.js"
     },
@@ -87,8 +87,8 @@
       "name": "node_modules/supacsv/dist/parse-DdZLHe-a.mjs",
       "type": "script",
       "format": "esm",
-      "uncompressed": 1869,
-      "gzip": 796,
+      "uncompressed": 1898,
+      "gzip": 821,
       "brotli": 0,
       "parent": "dist/dpuse-tool-supacsv-parser.es.js"
     },
@@ -104,8 +104,8 @@
       "name": "node_modules/supacsv/dist/stream-BtPAIHBT.mjs",
       "type": "script",
       "format": "esm",
-      "uncompressed": 20075,
-      "gzip": 5379,
+      "uncompressed": 20022,
+      "gzip": 5400,
       "brotli": 0,
       "parent": "dist/dpuse-tool-supacsv-parser.es.js"
     },
@@ -135,15 +135,15 @@
       "name": "src/index.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 8969
+      "uncompressed": 11139
     },
     {
       "kind": "chunk",
       "name": "src/index.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 4119,
-      "gzip": 1514,
+      "uncompressed": 5153,
+      "gzip": 1997,
       "brotli": 0,
       "parent": "dist/dpuse-tool-supacsv-parser.es.js"
     }

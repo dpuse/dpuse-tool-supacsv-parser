@@ -4,7 +4,7 @@ import { parse as parseTextRows } from 'supacsv/sync';
 
 // ── DPUse Framework
 import { constructIssueCollector, constructTextDecoder, countReplacementCharacters } from '@dpuse/dpuse-shared';
-import { getValueDelimiterCharacter, ignoreErrors, parseDelimitedPreview } from '@dpuse/dpuse-shared';
+import { getValueDelimiterCharacter, parseDelimitedPreview } from '@dpuse/dpuse-shared';
 import type {
     ParsedRecord,
     ParsedRecordsChunk,
@@ -32,6 +32,16 @@ interface PieceCounts {
     replacementCharacterCount: number | undefined;
 }
 
+// Passes records from supacsv, which reads at its own pace, to the receiver, which asks for a chunk at a time.
+interface Handover {
+    fail: (error: unknown) => void;
+    finish: () => void;
+    readonly state: { failure: { error: unknown } | undefined; isFinished: boolean; isStopped: boolean };
+    stop: () => void;
+    waitForReceiver: () => Promise<void>;
+    waitForRecords: () => Promise<void>;
+}
+
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // WebKit hands over a file stream in pieces of about 18 MB, against about 2 MB in Chromium. Each piece is handed to
@@ -42,6 +52,12 @@ const DEFAULT_RECORD_BUFFER_SIZE = 10_000;
 
 const LINE_FEED = 10;
 const CARRIAGE_RETURN = 13;
+
+// For telling whether any of four bytes read as one number is under 14, so may be a line ending character: taking 14
+// from each byte sets its high bit only when the byte was under 14, or already had the bit set, which is ruled out.
+const BYTES_PER_WORD = 4;
+const WORD_OF_FIRST_PLAIN_BYTES = 0x0e_0e_0e_0e;
+const WORD_OF_HIGH_BITS = 0x80_80_80_80;
 
 // Every value as text, and every record as a list of values, as the other parser tools read them.
 const PARSE_OPTIONS = { cast: false, header: false } as const;
@@ -62,8 +78,10 @@ export class Tool implements ParserInterface {
      *
      * UTF-8 is handed to supacsv as bytes, because only bytes go through its WebAssembly scanner, as the Rust parser
      * tool reads UTF-8 as bytes too. supacsv decodes them itself, so the characters it could not read are not counted.
-     * Any other encoding is decoded to text first, with the decoder the other parser tools use. supacsv asks for the
-     * next piece only once the records before it have been handed over, so a slow receiver holds the read back.
+     * Any other encoding is decoded to text first, with the decoder the other parser tools use. supacsv hands over
+     * each record through a callback, because waiting for records one at a time costs more than reading them. It is
+     * handed its next piece only once a chunk of records that is waiting has been taken, so a slow receiver still
+     * holds the read back.
      */
     async *parseStream(stream: ReadableStream<Uint8Array>, options: ParseStreamOptions): AsyncGenerator<ParsedRecordsChunk, ParseStreamSummary, undefined> {
         options.abortSignal.throwIfAborted();
@@ -73,9 +91,10 @@ export class Tool implements ParserInterface {
         // The stream may not be tied to the signal, so an abort cancels the read rather than waiting for the next
         // piece.
         const cancelRead = (): void => {
-            ignoreErrors(() => void reader.cancel(options.abortSignal.reason));
+            void reader.cancel(options.abortSignal.reason).catch(ignoreCancelFailure);
         };
         options.abortSignal.addEventListener('abort', cancelRead, { once: true });
+        let handover: Handover | undefined;
 
         try {
             const decoder = await constructTextDecoder(options.encodingId, this.toolConfigs);
@@ -86,16 +105,23 @@ export class Tool implements ParserInterface {
             let firstValueCount: number | undefined;
             let nonUniformRecordCount = 0;
             let recordCount = 0;
-            const rows = parseStreamRows<string[]>(readPieces, { ...PARSE_OPTIONS, delimiter: getValueDelimiterCharacter(options.valueDelimiterId), newline: lineEnding });
-            for await (const values of rows) {
+            const addRecord = (values: ParsedRecord): void => {
                 if (firstValueCount === undefined) firstValueCount = values.length;
                 else if (values.length !== firstValueCount) nonUniformRecordCount++;
-                records.push(values.map((value) => (value === '' ? null : value)));
+                for (let index = 0; index < values.length; index++) if (values[index] === '') values[index] = null;
+                records.push(values);
                 recordCount++;
-                if (records.length >= recordsPerChunk) yield* takeChunks(records, recordsPerChunk, options.abortSignal, false);
+            };
+            handover = constructHandover();
+            const parseOptions = { ...PARSE_OPTIONS, delimiter: getValueDelimiterCharacter(options.valueDelimiterId), newline: lineEnding };
+            const heldPieces = holdPieces(readPieces, handover, () => records.length >= recordsPerChunk);
+            void parseStreamRows<ParsedRecord>(heldPieces, parseOptions, addRecord).then(handover.finish).catch(handover.fail);
+            while (!handover.state.isFinished) {
+                await handover.waitForRecords();
+                if (handover.state.failure !== undefined) throw handover.state.failure.error;
+                yield* takeChunks(records, recordsPerChunk, options.abortSignal, handover.state.isFinished);
             }
             options.abortSignal.throwIfAborted();
-            yield* takeChunks(records, recordsPerChunk, options.abortSignal, true);
 
             const hasText = pieceCounts.lastCharacterCode !== undefined;
             const isLineEndingLast = pieceCounts.lastCharacterCode === LINE_FEED || pieceCounts.lastCharacterCode === CARRIAGE_RETURN;
@@ -110,8 +136,9 @@ export class Tool implements ParserInterface {
                 replacementCharacterCount: pieceCounts.replacementCharacterCount
             };
         } finally {
+            handover?.stop();
             options.abortSignal.removeEventListener('abort', cancelRead);
-            ignoreErrors(() => void reader.cancel()); // Releases the item when the receiver stops before the end. A stream already read through ignores it.
+            void reader.cancel().catch(ignoreCancelFailure); // Releases the item when the receiver stops before the end. A stream already read through ignores it.
         }
     }
 
@@ -206,6 +233,50 @@ async function determineLineEnding(pieces: AsyncGenerator<Piece>): Promise<{ lin
     return { lineEnding, readPieces: readPieces() };
 }
 
+// Hands supacsv each piece when it asks for the next one, which it does once it has read every record in the piece
+// before. With a chunk of records waiting, the next piece is held until the receiver has taken them.
+async function* holdPieces(pieces: AsyncGenerator<Piece>, handover: Handover, hasChunk: () => boolean): AsyncGenerator<Piece> {
+    for await (const piece of pieces) {
+        yield piece;
+        if (hasChunk()) await handover.waitForReceiver();
+        if (handover.state.isStopped) return;
+    }
+}
+
+// supacsv hands over records through a callback, which cannot wait, so the read and the receiver take turns: the read
+// stops before its next piece while the receiver takes the records, and the receiver waits while the read goes on.
+function constructHandover(): Handover {
+    const state: Handover['state'] = { failure: undefined, isFinished: false, isStopped: false };
+    let notifyReceiver: (() => void) | undefined;
+    let releaseRead: (() => void) | undefined;
+    const settle = (): void => {
+        state.isFinished = true;
+        notifyReceiver?.();
+    };
+    return {
+        state,
+        fail: (error: unknown): void => {
+            state.failure = { error };
+            settle();
+        },
+        finish: settle,
+        stop: (): void => {
+            state.isStopped = true;
+            releaseRead?.();
+        },
+        waitForReceiver: (): Promise<void> =>
+            new Promise((resolve) => {
+                releaseRead = resolve;
+                notifyReceiver?.();
+            }),
+        waitForRecords: (): Promise<void> =>
+            new Promise((resolve) => {
+                notifyReceiver = resolve;
+                releaseRead?.();
+            })
+    };
+}
+
 function codeAt(piece: Piece, index: number): number | undefined {
     return typeof piece === 'string' ? piece.codePointAt(index) : piece[index];
 }
@@ -214,16 +285,33 @@ function indexOfCode(piece: Piece, code: number): number {
     return typeof piece === 'string' ? piece.indexOf(String.fromCodePoint(code)) : piece.indexOf(code);
 }
 
-// A carriage return at the end of the slice before is counted there, so a line feed that starts this slice after it is
-// not counted again.
+// Counts four bytes at a time, because a pass over every byte took as long as supacsv takes to read the records. Text
+// has few bytes under 14, the tab and the two line ending characters, so most groups of four are passed over on one
+// test and only a group holding such a byte is read a byte at a time. A carriage return at the end of the slice before
+// is counted there, so a line feed that starts this slice after it is not counted again.
 function countLineEndingBytes(bytes: Uint8Array, previousCharacterCode: number | undefined): number {
-    let count = 0;
-    for (let index = bytes.indexOf(LINE_FEED); index !== -1; index = bytes.indexOf(LINE_FEED, index + 1)) {
-        const characterBefore = index === 0 ? previousCharacterCode : bytes[index - 1];
-        if (characterBefore !== CARRIAGE_RETURN) count++;
+    const countBytes = (start: number, end: number): number => {
+        let count = 0;
+        for (let index = start; index < end; index++) {
+            const byte = bytes[index];
+            const isLineFeedAlone = byte === LINE_FEED && (index === 0 ? previousCharacterCode : bytes[index - 1]) !== CARRIAGE_RETURN;
+            if (byte === CARRIAGE_RETURN || isLineFeedAlone) count++;
+        }
+        return count;
+    };
+    // A group of four is read as one number, which must start at a multiple of four bytes in the buffer.
+    const wordStart = (BYTES_PER_WORD - (bytes.byteOffset % BYTES_PER_WORD)) % BYTES_PER_WORD;
+    const wordCount = Math.floor((bytes.length - wordStart) / BYTES_PER_WORD);
+    if (wordCount <= 0) return countBytes(0, bytes.length);
+    const words = new Uint32Array(bytes.buffer, bytes.byteOffset + wordStart, wordCount);
+    let count = countBytes(0, wordStart);
+    for (let wordIndex = 0; wordIndex < wordCount; wordIndex++) {
+        const word = words[wordIndex] ?? 0;
+        if (((word - WORD_OF_FIRST_PLAIN_BYTES) & ~word & WORD_OF_HIGH_BITS) === 0) continue;
+        const start = wordStart + wordIndex * BYTES_PER_WORD;
+        count += countBytes(start, start + BYTES_PER_WORD);
     }
-    for (let index = bytes.indexOf(CARRIAGE_RETURN); index !== -1; index = bytes.indexOf(CARRIAGE_RETURN, index + 1)) count++;
-    return count;
+    return count + countBytes(wordStart + wordCount * BYTES_PER_WORD, bytes.length);
 }
 
 function countLineEndingText(text: string, previousCharacterCode: number | undefined): number {
@@ -234,6 +322,12 @@ function countLineEndingText(text: string, previousCharacterCode: number | undef
     }
     for (let index = text.indexOf('\r'); index !== -1; index = text.indexOf('\r', index + 1)) count++;
     return count;
+}
+
+// A stream that has already failed fails again when it is cancelled, and a stream can fail to cancel. Either way the
+// read's own failure is the one reported, so this one is dropped, rather than left as an error nothing handles.
+function ignoreCancelFailure(): void {
+    // Nothing to do.
 }
 
 // Hands over the records read so far, a chunk at a time. Only full chunks go until the text has all been read, then the
